@@ -1,0 +1,47 @@
+cmake_minimum_required(VERSION 3.16)
+project(diskhog VERSION 0.1.0 LANGUAGES CXX)
+
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
+  set(CMAKE_BUILD_TYPE Release)
+endif()
+
+option(DISKHOG_WERROR "Treat warnings as errors" OFF)
+
+find_package(Threads REQUIRED)
+
+add_library(diskhog_lib STATIC src/scan.cpp src/format.cpp)
+target_include_directories(diskhog_lib PUBLIC include)
+target_link_libraries(diskhog_lib PUBLIC Threads::Threads)
+if(MSVC)
+  # source files are UTF-8 (box drawing and block characters)
+  target_compile_options(diskhog_lib PUBLIC /utf-8 /W4 /permissive-)
+  target_compile_definitions(diskhog_lib PUBLIC _CRT_SECURE_NO_WARNINGS NOMINMAX)
+  if(DISKHOG_WERROR)
+    target_compile_options(diskhog_lib PUBLIC /WX)
+  endif()
+else()
+  target_compile_options(diskhog_lib PUBLIC -Wall -Wextra -Wpedantic)
+  if(DISKHOG_WERROR)
+    target_compile_options(diskhog_lib PUBLIC -Werror)
+  endif()
+  # GCC 8 needs this for std::filesystem
+  if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU" AND CMAKE_CXX_COMPILER_VERSION VERSION_LESS 9)
+    target_link_libraries(diskhog_lib PUBLIC stdc++fs)
+  endif()
+endif()
+
+add_executable(diskhog src/main.cpp)
+target_link_libraries(diskhog PRIVATE diskhog_lib)
+target_compile_definitions(diskhog PRIVATE DISKHOG_VERSION="${PROJECT_VERSION}")
+
+include(CTest)
+if(BUILD_TESTING)
+  add_executable(diskhog_tests tests/tests.cpp)
+  target_link_libraries(diskhog_tests PRIVATE diskhog_lib)
+  add_test(NAME unit COMMAND diskhog_tests)
+endif()
+
+install(TARGETS diskhog RUNTIME DESTINATION bin)
