@@ -24,7 +24,7 @@ jobs:
       - name: Smoke test
         shell: bash
         run: |
-          exe=$(ls build/diskhog build/Release/diskhog.exe 2>/dev/null | head -1)
+          if [ -f build/Release/diskhog.exe ]; then exe=build/Release/diskhog.exe; else exe=build/diskhog; fi
           "$exe" --version
           "$exe" . -d 2 --ascii --no-color
           "$exe" . -f 5
