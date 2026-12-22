@@ -61,8 +61,9 @@ void merge_top(Shared& sh, LocalTop& local) {
     }
 }
 
-void sort_children(Node& n) {
-    std::sort(n.children.begin(), n.children.end(), [](const Node& a, const Node& b) {
+void sort_children(Node& n, bool by_files) {
+    std::sort(n.children.begin(), n.children.end(), [by_files](const Node& a, const Node& b) {
+        if (by_files && a.files != b.files) return a.files > b.files;
         if (a.size != b.size) return a.size > b.size;
         return a.name < b.name;
     });
@@ -106,7 +107,7 @@ void scan_dir(Shared& sh, LocalTop& top, const fs::path& dir, const fs::path& re
             node.size += child.size;
             node.files += child.files;
             if (keep) {
-                sort_children(child);
+                sort_children(child, sh.opts.sort_by_files);
                 node.children.push_back(std::move(child));
             }
         } else if (fs::is_regular_file(st)) {
@@ -203,7 +204,7 @@ Result scan(const fs::path& root, const Options& opts) {
                 nodes[i].name = utf8(subdirs[i].filename());
                 nodes[i].is_dir = true;
                 scan_dir(sh, top, subdirs[i], subdirs[i].filename(), nodes[i], 1);
-                sort_children(nodes[i]);
+                sort_children(nodes[i], opts.sort_by_files);
             }
             merge_top(sh, top);
         };
@@ -217,7 +218,7 @@ Result scan(const fs::path& root, const Options& opts) {
             res.root.files += d.files;
             if (opts.keep_depth > 0) res.root.children.push_back(std::move(d));
         }
-        sort_children(res.root);
+        sort_children(res.root, opts.sort_by_files);
         res.largest_files = std::move(sh.top);
         std::sort(res.largest_files.begin(), res.largest_files.end(), [](const FileEntry& a, const FileEntry& b) {
             if (a.size != b.size) return a.size > b.size;

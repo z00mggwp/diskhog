@@ -45,6 +45,7 @@ diskhog [path] [options]
 
   -d, --depth <n>      levels of folders to show (default 1)
   -n, --top <n>        entries per folder (default 20)
+      --sort <key>     order tree entries by size (default) or files
   -f, --files [n]      list the n largest files instead (default 20)
   -x, --exclude <pat>  skip names matching a pattern (*, ?, [a-z])
   -m, --min <size>     hide entries smaller than this: 100M, 1.5G
@@ -56,6 +57,11 @@ diskhog [path] [options]
 ```
 
 Sizes are the apparent file sizes (what `ls -l` shows), counted once per directory entry.
+
+Use `diskhog . --sort files -d 2` to find folders with many small files.
+At each level, entries with more files (including those in subfolders) come first.
+Ties use the usual order: larger size first, then name. The JSON tree follows
+the same order and includes the counts. Bars, percentages and `-f` still use size.
 
 ## License
 

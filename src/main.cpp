@@ -34,6 +34,7 @@ Usage: diskhog [path] [options]
 
   -d, --depth <n>      levels of folders to show (default 1)
   -n, --top <n>        entries per folder (default 20)
+      --sort <key>     order tree entries by size (default) or files
   -f, --files [n]      list the n largest files instead (default 20)
   -x, --exclude <pat>  skip names matching a pattern, e.g. -x node_modules -x "*.log"
   -m, --min <size>     hide entries smaller than this, e.g. 100M, 1.5G
@@ -97,6 +98,13 @@ int main(int argc, char** argv) {
             ro.depth = to_int("--depth", value(), 0, 64);
         } else if (a == "-n" || a == "--top") {
             ro.top = static_cast<std::size_t>(to_int("--top", value(), 1, 100000));
+        } else if (a == "--sort") {
+            std::string key = value();
+            if (key != "size" && key != "files") {
+                std::cerr << "diskhog: --sort must be size or files, got \"" << key << "\"\n";
+                return 2;
+            }
+            opts.sort_by_files = key == "files";
         } else if (a == "-f" || a == "--files") {
             files_mode = true;
             opts.top_files = 20;

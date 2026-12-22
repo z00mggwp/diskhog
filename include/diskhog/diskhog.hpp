@@ -15,7 +15,7 @@ struct Node {
     std::uint64_t size = 0;
     std::uint64_t files = 0;  // regular files below (or 1 for a file)
     bool is_dir = false;
-    std::vector<Node> children;  // biggest first; only kept down to Options::keep_depth
+    std::vector<Node> children;  // in scan order by size or file count, down to Options::keep_depth
 };
 
 struct FileEntry {
@@ -30,6 +30,7 @@ struct Options {
     std::vector<std::string> excludes;  // glob patterns matched against names, e.g. "node_modules", "*.log"
     unsigned threads = 0;         // 0: hardware concurrency
     std::size_t top_files = 0;    // also collect the N largest files
+    bool sort_by_files = false;   // order children by recursive file count instead of size
 };
 
 struct Stats {
