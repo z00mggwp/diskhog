@@ -170,6 +170,32 @@ TEST(scans_a_tree) {
     CHECK_EQ(fs::u8path(r.largest_files[1].path), fs::path("big") / "deeper" / "b.bin");
 }
 
+TEST(sorts_tree_by_recursive_file_count) {
+    TempTree t;
+    t.file("large/image", 1000);
+    t.file("cache/index", 100);
+    t.file("cache/shard/index", 10);
+    t.file("cache/shard/entries/a", 1);
+    t.file("cache/shard/entries/b", 1);
+    t.file("extra", 50);
+
+    Options o;
+    o.keep_depth = 3;
+    o.top_files = 1;
+    CHECK_EQ(scan(t.root, o).root.children.at(0).name, std::string("large"));
+
+    o.sort_by_files = true;
+    Result r = scan(t.root, o);
+    const Node& cache = r.root.children.at(0);
+    CHECK_EQ(cache.name, std::string("cache"));
+    CHECK_EQ(cache.files, 4ull);
+    CHECK_EQ(cache.children.at(0).name, std::string("shard"));
+    CHECK_EQ(cache.children.at(0).children.at(0).name, std::string("entries"));
+    // Both remaining entries count as one file, so the larger one comes first.
+    CHECK_EQ(r.root.children.at(1).name, std::string("large"));
+    CHECK_EQ(r.largest_files.at(0).size, 1000ull);
+}
+
 TEST(same_result_with_one_or_many_threads) {
     TempTree t;
     for (int i = 0; i < 40; ++i) t.file("d" + std::to_string(i % 7) + "/f" + std::to_string(i), static_cast<std::size_t>(i * 37 + 1));
